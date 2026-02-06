@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tameny | Early Detection Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #0f766e; 
+            --primary-light: #14b8a6;
+            --primary-dark: #0d5f58;
+            --secondary: #0f172a; 
+            --bg: #f8fafc; 
+            --surface: #ffffff;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --radius: 16px;
+            --price: #be123c;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #22c55e;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter', sans-serif; background: var(--bg); color: var(--text-main); line-height: 1.6; display: flex; flex-direction: column; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 5%; }
+        .playfair { font-family: 'Playfair Display', serif; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .text-center { text-align: center; }
+        
+        /* --- NAVIGATION --- */
+        nav {
+            background: rgba(255,255,255,0.98); backdrop-filter: blur(12px); 
+            padding: 1rem 5%; position: sticky; top: 0; z-index: 1000; 
+            border-bottom: 1px solid var(--border);
+        }
+        .logo { font-family:'Playfair Display', serif; font-size: 28px; font-weight: 700; color: var(--secondary); cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .logo span { color: var(--primary); }
+        .nav-links { display: flex; gap: 30px; align-items: center; }
+        .nav-links a { text-decoration: none; color: var(--text-main); font-weight: 500; font-size: 0.95rem; cursor: pointer; transition: 0.2s; position: relative; }
+        .nav-links a:hover, .nav-links a.active { color: var(--primary); font-weight: 600; }
+        .nav-links a.active::after { content:''; position: absolute; bottom: -5px; left: 0; width: 100%; height: 2px; background: var(--primary); }
+
+        /* --- BUTTONS --- */
+        .btn { background: var(--secondary); color: white; padding: 14px 28px; border: none; border-radius: 50px; font-weight: 600; cursor: pointer; transition: 0.3s; font-size: 0.95rem; display: inline-flex; align-items: center; gap: 10px; }
+        .btn:hover { background: var(--primary); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2); }
+        .btn-outline { background: transparent; border: 2px solid var(--secondary); color: var(--secondary); }
+        .btn-outline:hover { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .btn-mini { padding: 8px 16px; font-size: 0.8rem; border-radius: 8px; flex: 1; text-align: center; cursor: pointer; border: none; transition: 0.2s; background: var(--secondary); color: white; }
+        .btn-mini:hover { opacity: 0.9; }
+        
+        .btn-pulse { animation: pulse-shadow 2s infinite; }
+        @keyframes pulse-shadow {
+            0% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(15, 118, 110, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(15, 118, 110, 0); }
+        }
+
+        /* --- CART BADGE --- */
+        .cart-icon-wrapper { position: relative; display: inline-block; }
+        .cart-badge { 
+            position: absolute; top: -5px; right: -5px; 
+            background: var(--price); color: white; 
+            font-size: 0.7rem; font-weight: 700; 
+            width: 18px; height: 18px; border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: 0.3s; transform: scale(0);
+        }
+        .cart-badge.show { opacity: 1; transform: scale(1); }
+
+        /* --- TOAST NOTIFICATION --- */
+        .toast-container { position: fixed; bottom: 30px; right: 30px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { 
+            background: var(--secondary); color: white; padding: 15px 25px; 
+            border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); 
+            display: flex; align-items: center; gap: 12px; 
+            transform: translateX(100%); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0;
+            min-width: 300px;
+        }
+        .toast.active { transform: translateX(0); opacity: 1; }
+        .toast i { color: var(--primary-light); }
+
+        /* --- SECTIONS ANIMATION --- */
+        .section { display: none; padding: 40px 0 80px; animation: fadeUp 0.5s ease; flex: 1; }
+        .section.active { display: block; }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- HERO SECTION --- */
+        .hero-section {
+            background: white; border-bottom: 1px solid var(--border); padding: 80px 0;
+            background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 60%, #e6fffa 100%);
+            position: relative; overflow: hidden;
+        }
+        .hero-bg-blob {
+            position: absolute; top: -100px; right: -100px; width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(20, 184, 166, 0.1) 0%, rgba(255,255,255,0) 70%);
+            border-radius: 50%; pointer-events: none; z-index: 0;
+        }
+        .hero-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 60px; align-items: center; position: relative; z-index: 1; }
+        .hero-title { font-size: clamp(2.5rem, 5vw, 4rem); color: var(--secondary); line-height: 1.1; margin-bottom: 25px; letter-spacing: -1px; }
+        .hero-title span { color: var(--primary); }
+        
+        .stat-box { display: flex; gap: 40px; margin-top: 50px; padding-top: 40px; border-top: 1px solid rgba(15, 118, 110, 0.15); }
+        .stat-item h3 { font-size: 2.2rem; color: var(--primary); font-weight: 700; margin-bottom: 5px; }
+        .stat-item p { font-size: 0.9rem; color: var(--text-muted); font-weight: 500; }
+        .hero-img { width: 100%; border-radius: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); border: 8px solid white; transform: rotate(2deg); }
+
+        /* --- PROBLEM / SOLUTION STRIP --- */
+        .impact-strip { background: var(--secondary); color: white; padding: 60px 0; margin-top: -1px; position: relative; z-index: 2; }
+        .impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+        .impact-content h3 { font-family: 'Playfair Display'; font-size: 2rem; margin-bottom: 20px; color: #fff; }
+        .impact-content p { color: #cbd5e1; margin-bottom: 20px; font-size: 1.05rem; }
+
+        /* --- SHOP / PARCELS --- */
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; margin-top: 40px; }
+        .product-card { background: white; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; transition: 0.3s; display: flex; flex-direction: column; }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.05); border-color: var(--primary); }
+        .prod-img { height: 180px; background: #f1f5f9; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 3rem; position: relative; }
+        .prod-badge { position: absolute; top: 15px; left: 15px; background: white; padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; color: var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .prod-content { padding: 25px; flex-grow: 1; display: flex; flex-direction: column; }
+        .prod-price { font-size: 1.4rem; font-weight: 800; color: var(--price); margin: 10px 0; display: flex; align-items: baseline; gap: 5px; }
+        .prod-price span { font-size: 0.85rem; color: var(--text-muted); font-weight: 400; text-decoration: line-through; }
+        .kit-features { list-style: none; margin: 15px 0 25px; font-size: 0.9rem; color: var(--text-muted); }
+        .kit-features li { margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+        .kit-features i { color: var(--primary); }
+
+        /* --- UPDATED: ASSESSMENT FORM (MEDICAL) --- */
+        .screening-wrapper { max-width: 800px; margin: 0 auto; }
+        .assessment-card { background: white; border-radius: 24px; padding: 40px; border: 1px solid var(--border); box-shadow: 0 10px 40px -10px rgba(0,0,0,0.05); }
+        .form-section-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--primary); margin-bottom: 20px; font-weight: 700; border-bottom: 2px solid #f0fdfa; display: inline-block; padding-bottom: 5px; margin-top: 10px; }
+        .question-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 0; }
+        .form-label { display: block; margin-bottom: 8px; font-weight: 600; color: var(--secondary); font-size: 0.95rem; }
+        .form-select { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #cbd5e1; background: #f8fafc; font-family: inherit; font-size: 1rem; transition: 0.3s; outline: none; cursor: pointer; }
+        .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1); }
+
+        /* --- UPDATED: MAP / LOCAL LABS (PRO) --- */
+        .map-layout { display: grid; grid-template-columns: 2fr 1.2fr; gap: 30px; height: 600px; }
+        .map-frame { background: #e2e8f0; border-radius: 24px; overflow: hidden; position: relative; border: 1px solid var(--border); height: 100%; box-shadow: inset 0 0 20px rgba(0,0,0,0.05); }
+        .clinic-list { overflow-y: auto; padding-right: 10px; height: 100%; }
+        
+        .clinic-card { 
+            background: white; padding: 20px; border-radius: 16px; border: 1px solid var(--border); 
+            margin-bottom: 15px; transition: 0.2s; cursor: pointer; display: flex; flex-direction: column; gap: 10px; 
+            position: relative;
+        }
+        .clinic-card:hover { border-color: var(--primary); box-shadow: 0 10px 25px rgba(0,0,0,0.05); transform: translateY(-2px); }
+        
+        .verified-badge { background: #dbeafe; color: #1e40af; padding: 4px 10px; border-radius: 50px; font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+        .rating-stars { color: #f59e0b; font-size: 0.8rem; }
+        .open-status { font-size: 0.75rem; font-weight: 600; color: var(--success); display: flex; align-items: center; gap: 5px; }
+        .open-status::before { content: ''; width: 8px; height: 8px; background: var(--success); border-radius: 50%; display: inline-block; }
+
+        /* --- UPDATED: COMMUNITY (PRO) --- */
+        .community-header { background: var(--secondary); color: white; border-radius: 24px; padding: 40px; margin-bottom: 40px; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+        .community-grid { display: grid; grid-template-columns: 2.5fr 1fr; gap: 40px; }
+        
+        .forum-card { 
+            background: white; border: 1px solid var(--border); border-radius: 16px; padding: 25px; 
+            margin-bottom: 20px; transition: 0.2s; display: flex; gap: 20px; align-items: flex-start;
+        }
+        .forum-card:hover { border-color: var(--primary-light); box-shadow: 0 5px 15px rgba(0,0,0,0.03); }
+        
+        .user-avatar { width: 45px; height: 45px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 1.2rem; flex-shrink: 0; }
+        .forum-content { flex: 1; }
+        .forum-tags span { background: #f1f5f9; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; color: var(--text-muted); margin-right: 5px; font-weight: 500; }
+        
+        .sidebar-box { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 25px; margin-bottom: 25px; }
+        .sidebar-link { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; color: var(--text-main); text-decoration: none; font-weight: 500; transition: 0.2s; cursor: pointer; }
+        .sidebar-link:hover { color: var(--primary); padding-left: 5px; }
+        .sidebar-link:last-child { border-bottom: none; }
+
+        /* --- DASHBOARD / TRAFFIC LIGHT --- */
+        .login-gate { max-width: 450px; margin: 50px auto; text-align: center; background: white; padding: 40px; border-radius: 24px; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.03); }
+        .health-id-input { letter-spacing: 5px; font-size: 1.5rem; text-align: center; text-transform: uppercase; font-weight: 700; color: var(--secondary); margin-bottom: 20px; padding: 15px; border-radius: 12px; border: 1px solid var(--border); width: 100%; outline: none; }
+        .health-id-input:focus { border-color: var(--primary); }
+        
+        .traffic-light { display: flex; gap: 15px; justify-content: center; margin: 30px 0; }
+        .light { width: 60px; height: 60px; border-radius: 50%; background: #e2e8f0; border: 4px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; opacity: 0.3; transition: 0.3s; }
+        .light.red.active { background: var(--danger); opacity: 1; box-shadow: 0 0 20px rgba(239, 68, 68, 0.4); }
+        .light.amber.active { background: var(--warning); opacity: 1; box-shadow: 0 0 20px rgba(245, 158, 11, 0.4); }
+        .light.green.active { background: var(--success); opacity: 1; box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); }
+
+        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; }
+        
+        /* Calendar */
+        .calendar-widget { width: 100%; border-collapse: collapse; background: white; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
+        .calendar-widget th { padding: 15px; background: #f8fafc; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); }
+        .calendar-widget td { padding: 15px; text-align: center; border: 1px solid #f1f5f9; font-size: 0.9rem; position: relative; }
+        .calendar-widget td.event-day { background: #f0fdfa; color: var(--primary); font-weight: 700; cursor: pointer; }
+        .calendar-widget td.event-day::after { content: ''; position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: var(--primary); border-radius: 50%; }
+
+        /* --- FOOTER --- */
+        footer { background: var(--secondary); color: white; padding: 80px 0 30px; margin-top: auto; border-top: 4px solid var(--primary); }
+        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 40px; margin-bottom: 50px; }
+        .footer-col h4 { color: white; margin-bottom: 25px; font-family: 'Playfair Display'; font-size: 1.15rem; letter-spacing: 0.5px; }
+        .footer-col ul { list-style: none; }
+        .footer-col li { margin-bottom: 12px; }
+        .footer-col a { color: #94a3b8; text-decoration: none; font-size: 0.9rem; transition: 0.3s; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+        .footer-col a:hover { color: var(--primary-light); padding-left: 5px; }
+        .social-icons { display: flex; gap: 15px; margin-top: 20px; }
+        .social-icons i { width: 36px; height: 36px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: 0.3s; cursor: pointer; }
+        .social-icons i:hover { background: var(--primary); transform: translateY(-3px); }
+        .copyright { border-top: 1px solid #334155; padding-top: 30px; text-align: center; font-size: 0.85rem; color: #64748b; }
+
+        @media(max-width: 900px) {
+            .hero-grid, .dashboard-grid, .community-grid, .impact-grid, .map-layout { grid-template-columns: 1fr; }
+            .hero-title { font-size: 3rem; }
+            .nav-links { display: none; }
+            .map-frame { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="flex-between">
+    <div class="logo" onclick="switchTab('home')">
+        <i class="fa-solid fa-heart-pulse" style="color:var(--primary);"></i> Tameny<span>.</span>
+    </div>
+    <div class="nav-links">
+        <a id="nav-home" class="active" onclick="switchTab('home')">Home</a>
+        <a id="nav-guide" onclick="switchTab('guide')">Medical Triage</a>
+        <a id="nav-shop" onclick="switchTab('shop')">Home Kits</a>
+        <a id="nav-network" onclick="switchTab('network')">Find Lab</a>
+        <a id="nav-community" onclick="switchTab('community')">Community</a>
+        <a id="nav-dashboard" onclick="switchTab('dashboard')" style="color:var(--primary); font-weight:700;"><i class="fa-regular fa-id-card"></i> Login ID</a>
+    </div>
+    <div style="display: flex; gap: 10px;">
+        <button class="btn btn-outline cart-icon-wrapper" style="padding: 10px 15px;" onclick="switchTab('shop')">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span id="cart-count" class="cart-badge">0</span>
+        </button>
+        <button class="btn" style="padding: 10px 20px;" onclick="switchTab('dashboard')">Sign In</button>
+    </div>
+</nav>
+
+<div class="toast-container" id="toast-area"></div>
+
+<section id="home" class="section active" style="padding-top:0;">
+    <div class="hero-section">
+        <div class="hero-bg-blob"></div>
+        <div class="container">
+            <div class="hero-grid">
+                <div>
+                    <div style="display:inline-block; background:#fff1f2; color:#be123c; padding:8px 16px; border-radius:30px; font-size:0.85rem; font-weight:700; margin-bottom:20px; border:1px solid #ffe4e6;">
+                        <i class="fa-solid fa-tag"></i> World Heart Day: 20% Off Screening Bundles
+                    </div>
+                    <h1 class="hero-title playfair">Early Detection.<br><span>Your Way.</span></h1>
+                    <p style="color: var(--text-muted); font-size: 1.15rem; margin-bottom: 30px; max-width: 500px; line-height: 1.7;">
+                        Tameny is an online platform for disease prevention. Detect issues early through our <strong>Home Testing Parcels</strong> or by booking at a <strong>Local Lab</strong>.
+                    </p>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                        <button class="btn btn-pulse" onclick="switchTab('guide')">Check Your Risk <i class="fa-solid fa-arrow-right"></i></button>
+                        <button class="btn btn-outline" onclick="switchTab('shop')">Browse Kits</button>
+                    </div>
+                    
+                    <div class="stat-box">
+                        <div class="stat-item">
+                            <h3>Hybrid</h3>
+                            <p>Labs or Home Kits</p>
+                        </div>
+                        <div class="stat-item">
+                            <h3>450+</h3>
+                            <p>Partner Labs</p>
+                        </div>
+                        <div class="stat-item">
+                            <h3>Preventative</h3>
+                            <p>Focus on Early Care</p>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <img src="https://img.freepik.com/free-photo/doctor-holding-digital-tablet-meeting-room_23-2147896195.jpg" alt="Preventative Health" class="hero-img">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="impact-strip">
+        <div class="container">
+            <div class="impact-grid">
+                <div class="impact-content">
+                    <div style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; opacity:0.8;">The National Challenge</div>
+                    <h3>The Silent Crisis</h3>
+                    <p>In Egypt, Non-Communicable Diseases (NCDs) like Hypertension and Diabetes account for <strong>82% of all deaths</strong>. The tragedy is that most are preventable if caught early.</p>
+                    <p>Many citizens wait until symptoms are severe before visiting a hospital. By then, treatment is difficult and costly.</p>
+                </div>
+                <div class="impact-content" style="background: rgba(255,255,255,0.1); padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.2);">
+                    <div style="font-size:0.85rem; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; color: var(--primary-light);">Where We Come In</div>
+                    <h3 style="font-size: 1.6rem;">Closing the Gap</h3>
+                    <p>Tameny removes the barriers to entry. We don't replace doctors; we are the bridge to them.</p>
+                    <ul style="list-style:none; color: #cbd5e1;">
+                        <li style="margin-bottom:10px;"><i class="fa-solid fa-check" style="color:var(--primary-light); margin-right:10px;"></i> <strong>Anonymous Triage:</strong> Assess risk without fear.</li>
+                        <li style="margin-bottom:10px;"><i class="fa-solid fa-check" style="color:var(--primary-light); margin-right:10px;"></i> <strong>Access:</strong> Tests delivered to you, or labs near you.</li>
+                        <li><i class="fa-solid fa-check" style="color:var(--primary-light); margin-right:10px;"></i> <strong>Affordable:</strong> Transparent pricing, no hidden fees.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" style="padding-top: 80px;">
+        <div class="text-center" style="margin-bottom: 40px;">
+            <h2 class="playfair">How We Help You Detect Early</h2>
+            <p style="color:var(--text-muted);">We are more than just a courier service. We are your partner in prevention.</p>
+        </div>
+        <div class="info-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 30px; text-align:center;">
+            <div>
+                <i class="fa-solid fa-stethoscope" style="font-size: 2.5rem; color: var(--primary); margin-bottom: 15px;"></i>
+                <h4 style="font-weight:700;">1. Assess Risk</h4>
+                <p style="font-size:0.9rem; color:var(--text-muted);">Answer lifestyle questions to get immediate guidance and recommendations.</p>
+            </div>
+            <div>
+                <i class="fa-solid fa-route" style="font-size: 2.5rem; color: var(--primary); margin-bottom: 15px;"></i>
+                <h4 style="font-weight:700;">2. Choose Your Method</h4>
+                <p style="font-size:0.9rem; color:var(--text-muted);">
+                    <strong>Option A:</strong> We send a Parcel.<br>
+                    <strong>Option B:</strong> You visit a Local Lab.
+                </p>
+            </div>
+            <div>
+                <i class="fa-solid fa-chart-line" style="font-size: 2.5rem; color: var(--primary); margin-bottom: 15px;"></i>
+                <h4 style="font-weight:700;">3. Digital Health ID</h4>
+                <p style="font-size:0.9rem; color:var(--text-muted);">Track your history and get traffic-light alerts on your dashboard.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="guide" class="section">
+    <div class="container">
+        <div class="screening-wrapper">
+            <div class="text-center" style="margin-bottom: 40px;">
+                <h2 class="playfair" style="font-size: 2.5rem;">Medical Risk Triage</h2>
+                <p style="color: var(--text-muted);">Please answer the following clinical history questions to assist in risk stratification. All data is anonymized.</p>
+            </div>
+
+            <div class="assessment-card" id="assessment-form">
+                <div class="form-section-title">Step 1: Patient Profile</div>
+                <div class="question-grid">
+                    <div class="form-group">
+                        <label class="form-label">Patient Age Group</label>
+                        <select id="q-age" class="form-select">
+                            <option value="1">Under 30</option>
+                            <option value="2">30 - 45</option>
+                            <option value="4">46 - 60</option>
+                            <option value="5">Over 60</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Body Mass Index (Estimate)</label>
+                        <select id="q-weight" class="form-select">
+                            <option value="0">Average (BMI 18-24)</option>
+                            <option value="3">Overweight (BMI 25-29)</option>
+                            <option value="5">Obese (BMI 30+)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="question-grid">
+                    <div class="form-group">
+                        <label class="form-label">Tobacco Use</label>
+                        <select id="q-smoke" class="form-select">
+                            <option value="0">Non-Smoker</option>
+                            <option value="1">Ex-Smoker (>1 year)</option>
+                            <option value="4">Current Smoker</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Family History (First Degree)</label>
+                        <select id="q-history" class="form-select">
+                            <option value="0">No significant history</option>
+                            <option value="3">Diabetes Type 2</option>
+                            <option value="4">Cardiovascular Disease (Heart Attack/Stroke)</option>
+                            <option value="5">Both</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-section-title">Step 2: Medical History & Symptoms</div>
+                <div class="question-grid">
+                    <div class="form-group">
+                        <label class="form-label">History of Hypertension?</label>
+                        <select id="q-bp" class="form-select">
+                            <option value="0">No / Never Checked</option>
+                            <option value="2">Borderline (in past)</option>
+                            <option value="5">Yes, Diagnosed</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Current Medications</label>
+                        <select id="q-meds" class="form-select">
+                            <option value="0">None</option>
+                            <option value="3">For Blood Pressure</option>
+                            <option value="3">For Cholesterol/Lipids</option>
+                            <option value="5">For Blood Sugar/Insulin</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="question-grid">
+                    <div class="form-group">
+                        <label class="form-label">Recent Symptoms (Last 3 months)</label>
+                        <select id="q-symp1" class="form-select">
+                            <option value="0">None</option>
+                            <option value="3">Shortness of breath on exertion</option>
+                            <option value="3">Dizziness / Palpitations</option>
+                            <option value="5">Chest Pain / Tightness</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Comprehensive Blood Panel</label>
+                        <select id="q-checkup" class="form-select">
+                            <option value="2">Never / > 3 Years ago</option>
+                            <option value="1">1 - 2 Years ago</option>
+                            <option value="0">Within last 6 months</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <button class="btn" style="width: 100%; justify-content: center;" onclick="calculateRisk()">Generate Clinical Triage Report</button>
+            </div>
+
+            <div id="triage-result" style="display:none; background:white; padding:40px; border-radius:24px; border:1px solid var(--border);">
+                <div class="text-center">
+                    <h3 class="playfair" style="font-size:2rem; margin-bottom:15px;">Medical Triage Report</h3>
+                    <p style="color:var(--text-muted); margin-bottom:20px;">Based on the clinical parameters provided:</p>
+                </div>
+                
+                <div id="result-box" style="background:#fffbeb; padding:20px; border-radius:12px; border:1px solid #fcd34d; margin-bottom:30px;">
+                    <h4 id="result-title" style="color:#b45309; margin-bottom:10px;"><i class="fa-solid fa-lightbulb"></i> Analysis Complete</h4>
+                    <ul id="result-list" style="color:#78350f; font-size:0.95rem; margin-left:20px;">
+                        </ul>
+                </div>
+
+                <div class="text-center">
+                    <h4 class="playfair" style="margin-bottom:15px;">Recommended Diagnostic Path</h4>
+                    <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:20px;">To confirm your status, clinical guidelines suggest a Lipid & Glucose check.</p>
+                </div>
+
+                <div class="flex-between" style="gap:20px; flex-wrap:wrap;">
+                    <div style="flex:1; border:1px solid var(--border); padding:20px; border-radius:12px; text-align:center;">
+                        <i class="fa-solid fa-box-open" style="font-size:2rem; color:var(--primary); margin-bottom:10px;"></i>
+                        <h5>Home Parcel</h5>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">We send the kit. You stay home.</p>
+                        <button class="btn btn-mini" onclick="switchTab('shop')">Shop Kits</button>
+                    </div>
+                    <div style="flex:1; border:1px solid var(--border); padding:20px; border-radius:12px; text-align:center;">
+                        <i class="fa-solid fa-hospital-user" style="font-size:2rem; color:var(--primary); margin-bottom:10px;"></i>
+                        <h5>Local Lab</h5>
+                        <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Visit a partner near you.</p>
+                        <button class="btn btn-mini" onclick="switchTab('network')">Find Lab</button>
+                    </div>
+                </div>
+                <button class="btn btn-outline" style="width:100%; margin-top:20px;" onclick="resetAssessment()">Restart Assessment</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="shop" class="section">
+    <div class="container">
+        <div class="text-center" style="max-width: 700px; margin: 0 auto 50px;">
+            <h2 class="playfair" style="font-size: 2.5rem;">Testing Parcels</h2>
+            <p style="color: var(--text-muted);">Tools for early detection delivered to your door.</p>
+        </div>
+
+        <div class="shop-grid">
+            <div class="product-card">
+                <div class="prod-img">
+                    <span class="prod-badge">Best Seller</span>
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <div class="prod-content">
+                    <h3 class="playfair">Cardiac Health Parcel</h3>
+                    <div class="prod-price">450 EGP <span>600 EGP</span></div>
+                    <ul class="kit-features">
+                        <li><i class="fa-solid fa-check"></i> Lipid Profile (Cholesterol)</li>
+                        <li><i class="fa-solid fa-check"></i> Hs-CRP (Inflammation)</li>
+                        <li><i class="fa-solid fa-check"></i> HbA1c (Sugar avg)</li>
+                        <li><i class="fa-solid fa-truck"></i> Includes 2-way Shipping</li>
+                    </ul>
+                    <button class="btn" style="width: 100%; justify-content: center;" onclick="addToCart('Cardiac Health Parcel', 450)">Add to Cart</button>
+                </div>
+            </div>
+
+            <div class="product-card">
+                <div class="prod-img">
+                    <i class="fa-solid fa-droplet"></i>
+                </div>
+                <div class="prod-content">
+                    <h3 class="playfair">Diabetes Monitoring</h3>
+                    <div class="prod-price">320 EGP</div>
+                    <ul class="kit-features">
+                        <li><i class="fa-solid fa-check"></i> Fasting Glucose</li>
+                        <li><i class="fa-solid fa-check"></i> HbA1c</li>
+                        <li><i class="fa-solid fa-check"></i> Kidney Function (Cre)</li>
+                        <li><i class="fa-solid fa-truck"></i> Next-Day Collection</li>
+                    </ul>
+                    <button class="btn" style="width: 100%; justify-content: center;" onclick="addToCart('Diabetes Kit', 320)">Add to Cart</button>
+                </div>
+            </div>
+
+            <div class="product-card">
+                <div class="prod-img">
+                    <i class="fa-solid fa-person-running"></i>
+                </div>
+                <div class="prod-content">
+                    <h3 class="playfair">Fitness & Energy</h3>
+                    <div class="prod-price">850 EGP</div>
+                    <ul class="kit-features">
+                        <li><i class="fa-solid fa-check"></i> Vitamin D & B12</li>
+                        <li><i class="fa-solid fa-check"></i> Iron Studies</li>
+                        <li><i class="fa-solid fa-check"></i> Thyroid (TSH)</li>
+                        <li><i class="fa-solid fa-truck"></i> Priority Handling</li>
+                    </ul>
+                    <button class="btn" style="width: 100%; justify-content: center;" onclick="addToCart('Fitness Kit', 850)">Add to Cart</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="network" class="section">
+    <div class="container">
+        <div class="flex-between" style="margin-bottom: 20px; align-items: flex-end;">
+            <div>
+                <h2 class="playfair">Certified Lab Network</h2>
+                <p style="color: var(--text-muted);">Real-time booking at ISO-certified diagnostic centers.</p>
+            </div>
+            <div style="background:white; border:1px solid var(--border); padding:5px; border-radius:50px; display:flex;">
+                <button class="btn-mini" style="background:var(--secondary); color:white;">Nearest</button>
+                <button class="btn-mini" style="background:transparent; color:var(--text-muted);">Highest Rated</button>
+                <button class="btn-mini" style="background:transparent; color:var(--text-muted);">24/7 Open</button>
+            </div>
+        </div>
+
+        <div class="map-layout">
+            <div class="map-frame">
+                <div style="position:absolute; top:20px; left:20px; right:20px; background:white; padding:10px 15px; border-radius:12px; box-shadow:0 5px 20px rgba(0,0,0,0.1); z-index:500; display:flex; gap:10px;">
+                    <i class="fa-solid fa-search" style="color:var(--text-muted); padding-top:4px;"></i>
+                    <input type="text" placeholder="Search area (e.g. Dokki, Maadi, Zayed)" style="border:none; outline:none; width:100%; font-family:inherit;">
+                </div>
+                <iframe width="100%" height="100%" frameborder="0" scrolling="no" src="https://www.openstreetmap.org/export/embed.html?bbox=29.8%2C31.1%2C30.1%2C31.3&amp;layer=mapnik"></iframe>
+            </div>
+            
+            <div class="clinic-list">
+                <div class="clinic-card" onclick="showToast('Booking initiated for El-Borg - Smouha')">
+                    <div class="flex-between">
+                        <h4 style="font-weight:700; color:var(--secondary);">El-Borg Labs</h4>
+                        <span class="verified-badge"><i class="fa-solid fa-check-double"></i> Verified</span>
+                    </div>
+                    <div class="flex-between">
+                        <div class="rating-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i> <span style="color:var(--text-muted); margin-left:5px;">(4.8)</span></div>
+                        <div class="open-status">Open Now</div>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin:5px 0;">Smouha, Alexandria • 0.8 km away</p>
+                    <div style="margin-top:auto; padding-top:10px; border-top:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center;">
+                         <div style="font-size:0.8rem;">Fee: <strong>50 EGP</strong></div>
+                         <button class="btn btn-mini" style="background:var(--primary);">Book 5:00 PM</button>
+                    </div>
+                </div>
+
+                <div class="clinic-card" onclick="showToast('Booking initiated for Alfa Lab - Maadi')">
+                    <div class="flex-between">
+                        <h4 style="font-weight:700; color:var(--secondary);">Alfa Laboratories</h4>
+                        <span class="verified-badge" style="background:#f0fdfa; color:var(--primary);"><i class="fa-solid fa-handshake"></i> Partner</span>
+                    </div>
+                    <div class="flex-between">
+                        <div class="rating-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i> <span style="color:var(--text-muted); margin-left:5px;">(4.2)</span></div>
+                        <div class="open-status">Open Now</div>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin:5px 0;">Maadi, Cairo • 5.2 km away</p>
+                    <div style="margin-top:auto; padding-top:10px; border-top:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center;">
+                         <div style="font-size:0.8rem;">Fee: <strong>40 EGP</strong></div>
+                         <button class="btn btn-mini" style="background:var(--primary);">Book 6:30 PM</button>
+                    </div>
+                </div>
+                
+                <div class="clinic-card" onclick="showToast('Booking initiated for Mokhtabar')">
+                     <div class="flex-between">
+                        <h4 style="font-weight:700; color:var(--secondary);">Al Mokhtabar</h4>
+                        <span class="verified-badge"><i class="fa-solid fa-check-double"></i> Verified</span>
+                    </div>
+                    <div class="flex-between">
+                        <div class="rating-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i> <span style="color:var(--text-muted); margin-left:5px;">(4.9)</span></div>
+                        <div class="open-status" style="color:var(--danger);"><i class="fa-regular fa-clock"></i> Closing Soon</div>
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted); margin:5px 0;">Nasr City, Cairo • 12 km away</p>
+                    <div style="margin-top:auto; padding-top:10px; border-top:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center;">
+                         <div style="font-size:0.8rem;">Fee: <strong>45 EGP</strong></div>
+                         <button class="btn btn-mini" style="background:var(--primary);">Book Tomorrow</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="dashboard" class="section">
+    <div class="container">
+        <div id="login-view" class="login-gate">
+            <h2 class="playfair" style="margin-bottom:15px;">Access Health ID</h2>
+            <p style="color:var(--text-muted); margin-bottom:20px;">Enter your ID to view results.</p>
+            <div style="background:#f1f5f9; padding:10px; border-radius:8px; margin-bottom:20px; font-size:0.8rem; color:#64748b; text-align:left;">
+                <strong>Demo IDs:</strong><br>
+                • TM-GOOD (Healthy)<br>
+                • TM-RISK (Needs Attention)
+            </div>
+            <input type="text" id="hid-input" class="health-id-input" placeholder="TM-XXXX" maxlength="9">
+            <button class="btn" style="width:100%; justify-content:center;" onclick="performLogin()">Secure Access</button>
+        </div>
+
+        <div id="user-view" style="display:none;">
+            <div class="flex-between" style="margin-bottom:30px;">
+                <div>
+                    <h2 class="playfair">Welcome, <span style="color:var(--primary);" id="user-name-display">User</span></h2>
+                    <p style="color:var(--text-muted);" id="last-screening-display">Last Screening: --</p>
+                </div>
+                <button class="btn btn-outline" onclick="logout()">Log Out</button>
+            </div>
+
+            <div class="dashboard-grid">
+                <div style="background:white; padding:30px; border-radius:24px; border:1px solid var(--border);">
+                    <h4 class="playfair">Current Status</h4>
+                    <p style="font-size:0.9rem; color:var(--text-muted);">Based on latest sample</p>
+                    
+                    <div class="traffic-light" id="traffic-lights">
+                        <div class="light red" id="light-red"></div>
+                        <div class="light amber" id="light-amber"></div>
+                        <div class="light green" id="light-green"></div>
+                    </div>
+                    
+                    <div style="text-align:center;">
+                        <h3 id="risk-title" style="font-weight:700;">--</h3>
+                        <p id="risk-desc" style="color:var(--text-muted); margin:15px 0;">--</p>
+                        <button class="btn btn-outline">Download Report</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="background:white; padding:25px; border-radius:24px; border:1px solid var(--border); margin-bottom:20px;">
+                        <h4 class="playfair" style="margin-bottom:15px;">Calendar</h4>
+                        <table class="calendar-widget">
+                            <thead><tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr></thead>
+                            <tbody>
+                                <tr><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+                                <tr><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td><td>13</td><td>14</td></tr>
+                                <tr><td>15</td><td>16</td><td>17</td><td>18</td><td>19</td><td>20</td><td>21</td></tr>
+                                <tr><td>22</td><td>23</td><td>24</td><td>25</td><td>26</td><td>27</td><td>28</td></tr>
+                                <tr><td class="event-day">29</td><td>30</td><td></td><td></td><td></td><td></td><td></td></tr>
+                            </tbody>
+                        </table>
+                        <div style="margin-top:15px; font-size:0.85rem;">
+                            <strong style="color:var(--primary);">Sept 29:</strong> World Heart Day.<br>
+                            <span style="color:var(--text-muted);">20% off all Cardiac Bookings/Kits.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="community" class="section">
+    <div class="container">
+        <div class="community-header">
+            <div>
+                <h2 class="playfair" style="margin-bottom:10px;">Community Hub</h2>
+                <p style="opacity:0.8;">Connect with experts and patients. Share experiences, not prescriptions.</p>
+            </div>
+            <button class="btn btn-outline" style="border-color:rgba(255,255,255,0.3); color:white;">Start New Topic</button>
+        </div>
+
+        <div class="community-grid">
+            <div>
+                <h3 class="playfair" style="margin-bottom:20px;">Recent Discussions</h3>
+                
+                <div class="forum-card">
+                    <div class="user-avatar"><i class="fa-solid fa-user-nurse"></i></div>
+                    <div class="forum-content">
+                        <div class="flex-between">
+                            <h4 style="font-weight:700; margin-bottom:5px;">Understanding your Lipid Profile</h4>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">2h ago</span>
+                        </div>
+                        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">A breakdown of what HDL and LDL actually mean for your daily diet...</p>
+                        <div class="forum-tags">
+                            <span><i class="fa-solid fa-tag"></i> Education</span>
+                            <span><i class="fa-solid fa-heart"></i> Cardiology</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="forum-card">
+                    <div class="user-avatar" style="background:#f0fdfa; color:var(--primary);"><i class="fa-solid fa-user"></i></div>
+                    <div class="forum-content">
+                        <div class="flex-between">
+                            <h4 style="font-weight:700; margin-bottom:5px;">Experience with the Home Kit?</h4>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">5h ago</span>
+                        </div>
+                        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">Has anyone tried the Diabetes Monitoring parcel? How fast were results?</p>
+                        <div class="forum-tags">
+                            <span><i class="fa-solid fa-comments"></i> Reviews</span>
+                            <span><i class="fa-solid fa-box"></i> Logistics</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="forum-card">
+                    <div class="user-avatar"><i class="fa-solid fa-user"></i></div>
+                    <div class="forum-content">
+                        <div class="flex-between">
+                            <h4 style="font-weight:700; margin-bottom:5px;">Tips for lower cholesterol naturally?</h4>
+                            <span style="font-size:0.75rem; color:var(--text-muted);">1d ago</span>
+                        </div>
+                        <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:10px;">I'm trying to avoid statins. What changes worked for you?</p>
+                        <div class="forum-tags">
+                            <span><i class="fa-solid fa-leaf"></i> Lifestyle</span>
+                            <span><i class="fa-solid fa-apple-whole"></i> Nutrition</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="sidebar-box">
+                    <h4 class="playfair" style="margin-bottom:15px;">Top Categories</h4>
+                    <a class="sidebar-link"><i class="fa-solid fa-heart-pulse" style="color:var(--primary); width:20px;"></i> Cardiology</a>
+                    <a class="sidebar-link"><i class="fa-solid fa-droplet" style="color:#ef4444; width:20px;"></i> Diabetes Support</a>
+                    <a class="sidebar-link"><i class="fa-solid fa-carrot" style="color:#f59e0b; width:20px;"></i> Nutrition & Diet</a>
+                    <a class="sidebar-link"><i class="fa-solid fa-person-running" style="color:#3b82f6; width:20px;"></i> Active Living</a>
+                </div>
+
+                <div class="sidebar-box" style="background:var(--primary); color:white; border:none;">
+                    <h4 class="playfair" style="margin-bottom:10px;">Need Help?</h4>
+                    <p style="font-size:0.9rem; opacity:0.9; margin-bottom:15px;">Our medical team is available for general guidance.</p>
+                    <button class="btn btn-outline" style="width:100%; border-color:white; color:white;">Contact Support</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-col" style="max-width:300px;">
+                <div class="logo" style="color: white; margin-bottom: 20px;">Tameny<span>.</span></div>
+                <p style="color: #94a3b8; font-size: 0.9rem;">
+                    Egypt's platform for early disease detection. We combine digital guidance, home logistics, and local lab networks to prioritize prevention.
+                </p>
+                <div class="social-icons">
+                    <i class="fa-brands fa-facebook-f"></i>
+                    <i class="fa-brands fa-instagram"></i>
+                    <i class="fa-brands fa-twitter"></i>
+                    <i class="fa-brands fa-linkedin-in"></i>
+                </div>
+            </div>
+            
+            <div class="footer-col">
+                <h4>Quick Actions</h4>
+                <ul>
+                    <li><a onclick="switchTab('shop')"><i class="fa-solid fa-box"></i> Order Home Kit</a></li>
+                    <li><a onclick="switchTab('network')"><i class="fa-solid fa-location-dot"></i> Find Local Lab</a></li>
+                    <li><a onclick="switchTab('guide')"><i class="fa-solid fa-clipboard-check"></i> Take Assessment</a></li>
+                </ul>
+            </div>
+            
+            <div class="footer-col">
+                <h4>Support</h4>
+                <ul>
+                    <li><a onclick="switchTab('community')">Help Center / FAQ</a></li>
+                    <li><a href="#">Report an Issue</a></li>
+                    <li><a href="#">Lab Partner Portal</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Contact & Legal</h4>
+                <ul>
+                    <li><a href="mailto:support@tameny.com"><i class="fa-solid fa-envelope"></i> support@tameny.com</a></li>
+                    <li><a href="tel:19999"><i class="fa-solid fa-phone"></i> Hotline: 19999</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Use</a></li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="copyright">
+            &copy; 2026 Tameny Health Marketplace. We are a for-profit facilitator of diagnostic services. Medical analysis provided by independent partners.
+        </div>
+    </div>
+</footer>
+
+<script>
+    // --- 1. MOCK DATABASE ---
+    const usersDB = {
+        "TM-GOOD": {
+            name: "Mona Ahmed",
+            lastScan: "2 weeks ago",
+            status: "green",
+            title: "Healthy & Stable",
+            desc: "All biomarkers are within the optimal range. Keep up your current activity level."
+        },
+        "TM-RISK": {
+            name: "Khaled Ezz",
+            lastScan: "2 days ago",
+            status: "red",
+            title: "Action Required",
+            desc: "Critical elevation in HbA1c (Pre-Diabetic range). Please consult a doctor immediately."
+        },
+        "TM-8821": {
+            name: "Hassan Nour",
+            lastScan: "3 months ago",
+            status: "amber",
+            title: "Moderate Attention",
+            desc: "LDL cholesterol is slightly elevated. Reduce saturated fats and re-test in 30 days."
+        }
+    };
+
+    // --- 2. CORE LOGIC ---
+    let cartCount = 0;
+
+    function switchTab(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+        let navId = 'nav-' + id;
+        if(document.getElementById(navId)) { document.getElementById(navId).classList.add('active'); }
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    // --- 3. UPDATED RISK LOGIC (MEDICAL) ---
+    function calculateRisk() {
+        // Collect Medical Values
+        const age = parseInt(document.getElementById('q-age').value);
+        const weight = parseInt(document.getElementById('q-weight').value);
+        const smoke = parseInt(document.getElementById('q-smoke').value);
+        const history = parseInt(document.getElementById('q-history').value);
+        const bp = parseInt(document.getElementById('q-bp').value);
+        const meds = parseInt(document.getElementById('q-meds').value);
+        const symp1 = parseInt(document.getElementById('q-symp1').value);
+        const checkup = parseInt(document.getElementById('q-checkup').value);
+
+        // Medical Scoring (Weighted)
+        const totalScore = age + weight + smoke + history + bp + meds + symp1 + checkup;
+        
+        const btn = document.querySelector('#assessment-form .btn');
+        const originalText = btn.innerText;
+        btn.innerText = "Processing Clinical Data...";
+        btn.style.opacity = "0.7";
+
+        setTimeout(() => {
+            document.getElementById('assessment-form').style.display = 'none';
+            document.getElementById('triage-result').style.display = 'block';
+            
+            // Logic for Medical Result
+            const list = document.getElementById('result-list');
+            const title = document.getElementById('result-title');
+            const box = document.getElementById('result-box');
+            list.innerHTML = ""; // Clear previous
+
+            if (totalScore >= 15) {
+                // HIGH RISK
+                box.style.background = "#fef2f2";
+                box.style.borderColor = "#fca5a5";
+                title.innerHTML = "<i class='fa-solid fa-triangle-exclamation'></i> High Medical Priority";
+                title.style.color = "#991b1b";
+                
+                list.innerHTML += "<li><strong>Urgency:</strong> Your clinical history indicates significant risk factors.</li>";
+                list.innerHTML += "<li><strong>Symptoms:</strong> Reported symptoms combined with history suggest potential NCD progression.</li>";
+                list.innerHTML += "<li><strong>Recommendation:</strong> Immediate comprehensive screening (Lipid + Cardiac) is strongly advised.</li>";
+            } else if (totalScore >= 8) {
+                // MODERATE
+                box.style.background = "#fffbeb";
+                box.style.borderColor = "#fcd34d";
+                title.innerHTML = "<i class='fa-solid fa-circle-exclamation'></i> Moderate Risk";
+                title.style.color = "#b45309";
+                
+                list.innerHTML += "<li><strong>Observation:</strong> You have one or more risk factors (e.g., BMI, Family History).</li>";
+                list.innerHTML += "<li><strong>Gap:</strong> It has been too long since your last checkup.</li>";
+                list.innerHTML += "<li><strong>Action:</strong> Schedule a routine maintenance panel within 30 days.</li>";
+            } else {
+                // LOW
+                box.style.background = "#f0fdfa";
+                box.style.borderColor = "#5eead4";
+                title.innerHTML = "<i class='fa-solid fa-check-circle'></i> Stable Profile";
+                title.style.color = "#0f766e";
+                
+                list.innerHTML += "<li><strong>Status:</strong> No immediate red flags detected in your history.</li>";
+                list.innerHTML += "<li><strong>Plan:</strong> Continue healthy habits. Next screening recommended in 12 months.</li>";
+            }
+
+            btn.innerText = originalText;
+            btn.style.opacity = "1";
+        }, 1200);
+    }
+
+    function resetAssessment() {
+        document.getElementById('triage-result').style.display = 'none';
+        document.getElementById('assessment-form').style.display = 'block';
+    }
+
+    // --- 4. UTILITIES ---
+    function showToast(message) {
+        const container = document.getElementById('toast-area');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${message}`;
+        container.appendChild(toast);
+        
+        setTimeout(() => toast.classList.add('active'), 10);
+        setTimeout(() => {
+            toast.classList.remove('active');
+            setTimeout(() => toast.remove(), 400);
+        }, 3000);
+    }
+
+    function addToCart(itemName, price) {
+        cartCount++;
+        const badge = document.getElementById('cart-count');
+        badge.innerText = cartCount;
+        badge.classList.add('show');
+        badge.style.transform = 'scale(1.2)';
+        setTimeout(() => badge.style.transform = 'scale(1)', 200);
+        showToast(`Added <strong>${itemName}</strong> to cart.`);
+    }
+
+    function performLogin() {
+        const input = document.getElementById('hid-input').value.toUpperCase().trim();
+        if (usersDB[input]) {
+            const userData = usersDB[input];
+            document.getElementById('user-name-display').innerText = userData.name;
+            document.getElementById('last-screening-display').innerText = "Last Screening: " + userData.lastScan;
+            document.getElementById('risk-title').innerText = userData.title;
+            document.getElementById('risk-desc').innerText = userData.desc;
+            document.getElementById('risk-title').style.color = 
+                userData.status === 'red' ? 'var(--danger)' : 
+                userData.status === 'amber' ? 'var(--warning)' : 'var(--success)';
+
+            document.querySelectorAll('.light').forEach(l => l.classList.remove('active'));
+            document.getElementById('light-' + userData.status).classList.add('active');
+
+            document.getElementById('login-view').style.display = 'none';
+            document.getElementById('user-view').style.display = 'block';
+            showToast(`Welcome back, ${userData.name}`);
+        } else {
+            alert("User not found. Try 'TM-GOOD' or 'TM-RISK' for demo.");
+        }
+    }
+
+    function logout() {
+        document.getElementById('user-view').style.display = 'none';
+        document.getElementById('login-view').style.display = 'block';
+        document.getElementById('hid-input').value = "";
+    }
+</script>
+
+</body>
+</html>
